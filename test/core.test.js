@@ -35,6 +35,9 @@ test("parseModelJson rejects bad replies", () => {
   assert.throws(() => parseModelJson("no json here"), /no JSON/);
   assert.throws(() => parseModelJson("{bad json}"), /not valid JSON/);
   assert.throws(() => parseModelJson('{"matched": []}'), /numeric score/);
+  for (const v of ["null", '""', "[]", "true"]) {
+    assert.throws(() => parseModelJson(`{"score": ${v}}`), /numeric score/);
+  }
 });
 
 test("clip collapses whitespace and cuts length", () => {
