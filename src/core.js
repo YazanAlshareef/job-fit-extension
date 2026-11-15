@@ -18,11 +18,12 @@ function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Whole-word match, so "r" does not match inside "career" and "java" not in "javascript".
+// Whole-word match, so "r" does not match inside "career", "java" not in "javascript"
+// and "r" not in "R&D".
 export function findSkills(text, skills = SKILLS) {
   const t = String(text ?? "").toLowerCase();
   return skills.filter((s) =>
-    new RegExp(`(^|[^a-z0-9+#.])${escapeRegExp(s)}(?![a-z0-9+#])`).test(t)
+    new RegExp(`(^|[^a-z0-9+#.])${escapeRegExp(s)}(?![a-z0-9+#&])`).test(t)
   );
 }
 

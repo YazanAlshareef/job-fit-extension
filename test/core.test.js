@@ -8,6 +8,11 @@ test("findSkills matches whole words only", () => {
   assert.deepEqual(findSkills("Python, SQL and C++."), ["python", "sql", "c++"]);
 });
 
+test("findSkills does not count R in R&D, but still finds R as a skill", () => {
+  assert.deepEqual(findSkills("Join our R&D team"), []);
+  assert.deepEqual(findSkills("Experience with R, or Excel."), ["r", "excel"]);
+});
+
 test("mockAnalyze scores matched share and lists gaps", () => {
   const r = mockAnalyze("Need Python, SQL, Docker, AWS", "I know python and sql");
   assert.equal(r.score, 5);
@@ -75,4 +80,11 @@ test("analyzeWithGemini passes a timeout signal and reports a timeout clearly", 
 test("analyzeWithGemini error message has status but no key", async () => {
   const fake = async () => ({ ok: false, status: 403 });
   await assert.rejects(() => analyzeWithGemini("j", "p", "TESTKEY", fake), (e) => /403/.test(e.message) && !e.message.includes("TESTKEY"));
+});
+
+test("analyzeWithGemini names the block reason when there is no text", async () => {
+  const blocked = async () => ({ ok: true, json: async () => ({ promptFeedback: { blockReason: "SAFETY" } }) });
+  await assert.rejects(() => analyzeWithGemini("j", "p", "TESTKEY", blocked), /no text \(SAFETY\)/);
+  const odd = async () => ({ ok: true, json: async () => ({ candidates: [{ finishReason: "<b>x</b>" }] }) });
+  await assert.rejects(() => analyzeWithGemini("j", "p", "TESTKEY", odd), (e) => !e.message.includes("<b>") && /no text\./.test(e.message));
 });

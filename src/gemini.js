@@ -2,6 +2,14 @@
 import { MODEL, API_BASE, MAX_JOB_CHARS, MAX_PROFILE_CHARS, TIMEOUT_MS } from "./config.js";
 import { buildPrompt, clip, parseModelJson } from "./core.js";
 
+// Says why there is no text. Only the reason code is shown, and only if it looks like one
+// (capital letters and underscores), so odd reply content never reaches the panel.
+export function emptyReplyMessage(data) {
+  const reason = data?.promptFeedback?.blockReason ?? data?.candidates?.[0]?.finishReason;
+  const code = /^[A-Z_]{1,40}$/.test(reason ?? "") ? ` (${reason})` : "";
+  return `Gemini returned no text${code}. The request may have been blocked.`;
+}
+
 export async function analyzeWithGemini(jobText, profile, apiKey, fetchFn = fetch) {
   const prompt = buildPrompt(clip(jobText, MAX_JOB_CHARS), clip(profile, MAX_PROFILE_CHARS));
   try {
@@ -22,7 +30,7 @@ export async function analyzeWithGemini(jobText, profile, apiKey, fetchFn = fetc
     }
     const data = await res.json();
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("");
-    if (!text) throw new Error("Gemini returned no text (blocked or empty reply)");
+    if (!text) throw new Error(emptyReplyMessage(data));
     return parseModelJson(text);
   } catch (e) {
     if (e?.name === "TimeoutError") {
