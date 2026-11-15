@@ -6,7 +6,11 @@ chrome.storage.local.get(["apiKey", "profile"]).then(({ apiKey, profile }) => {
 });
 
 $("save").addEventListener("click", async () => {
-  await chrome.storage.local.set({ apiKey: $("apiKey").value.trim(), profile: $("profile").value });
-  $("status").textContent = "Saved.";
+  try {
+    await chrome.storage.local.set({ apiKey: $("apiKey").value.trim(), profile: $("profile").value.trim() });
+    $("status").textContent = "Saved.";
+  } catch {
+    $("status").textContent = "Could not save. Reload the page and try again.";
+  }
   setTimeout(() => ($("status").textContent = ""), 2000);
 });
