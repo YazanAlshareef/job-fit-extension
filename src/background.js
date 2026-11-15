@@ -26,8 +26,12 @@ function showPanel(state) {
     "all:initial;display:block;box-sizing:border-box;width:320px;max-height:80vh;overflow:auto;" +
     "background:#fff;color:#111;border:1px solid #888;border-radius:8px;padding:12px;" +
     "font:14px/1.4 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "Job Fit Checker");
+  box.setAttribute("aria-live", "polite");
   const close = el("button", "Close", "float:right;font:inherit;cursor:pointer");
   close.onclick = () => host.remove();
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape") host.remove(); });
   box.append(close, el("b", "Job Fit Checker"));
   if (state.status === "loading") {
     box.append(el("p", "Analysing this page..."));
@@ -47,31 +51,33 @@ function showPanel(state) {
   }
   root.append(box);
   document.documentElement.append(host);
+  // Keyboard users can press Escape or Enter on Close without hunting for the panel.
+  if (state.status !== "loading") close.focus();
 }
 
-async function inject(tabId, func, args) {
+async function runInPage(tabId, func, args) {
   const [res] = await chrome.scripting.executeScript({ target: { tabId }, func, args });
   return res?.result;
 }
 
 async function run(tab) {
   try {
-    await inject(tab.id, showPanel, [{ status: "loading" }]);
-    const jobText = await inject(tab.id, readPageText, [MAX_JOB_CHARS]);
+    await runInPage(tab.id, showPanel, [{ status: "loading" }]);
+    const jobText = await runInPage(tab.id, readPageText, [MAX_JOB_CHARS]);
     if (!jobText || jobText.trim().length < 50) throw new Error("This page has almost no visible text.");
     const { apiKey, profile } = await chrome.storage.local.get(["apiKey", "profile"]);
     if (!profile || !profile.trim()) throw new Error("Open the extension options and save your profile first.");
     const result = apiKey
       ? await analyzeWithGemini(jobText, profile, apiKey)
       : mockAnalyze(jobText, profile);
-    await inject(tab.id, showPanel, [{ status: "done", result }]);
+    await runInPage(tab.id, showPanel, [{ status: "done", result }]);
     chrome.action.setBadgeText({ tabId: tab.id, text: "" });
   } catch (e) {
     console.error("Job Fit Checker:", e.message);
     // Pages like chrome:// block injection, so the panel itself may be impossible. Badge is the fallback.
     chrome.action.setBadgeText({ tabId: tab.id, text: "!" });
     try {
-      await inject(tab.id, showPanel, [{ status: "error", message: e.message }]);
+      await runInPage(tab.id, showPanel, [{ status: "error", message: e.message }]);
     } catch (e2) {
       console.error("Job Fit Checker: could not show the error panel:", e2.message);
     }
@@ -84,6 +90,9 @@ async function activeTab() {
 }
 
 chrome.commands.onCommand.addListener(async (cmd) => {
-  if (cmd === "check-fit") run(await activeTab());
+  if (cmd !== "check-fit") return;
+  const tab = await activeTab();
+  // No tab (for example a window with only a devtools pane): nothing to read, so do nothing.
+  if (tab?.id !== undefined) run(tab);
 });
 chrome.action.onClicked.addListener((tab) => run(tab));
