@@ -6,6 +6,7 @@
   "license": "MIT",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "zip": "node scripts/zip.js"
+    "zip": "node scripts/zip.js",
+    "icons": "node scripts/make-icons.js"
   }
 }
