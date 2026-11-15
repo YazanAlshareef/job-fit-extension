@@ -1,27 +1,35 @@
 # Walkthrough: every file in plain English
 
-**manifest.json** - The extension's ID card. Says it is Manifest V3, lists the permissions (including the one Gemini web address it may contact), names the background script, the options page, the toolbar icon, and the Alt+Shift+F shortcut (called `check-fit`).
+**manifest.json**: The extension's ID card. It says this is Manifest V3 and lists the permissions, including the one Gemini address the extension may contact. It names the background script, the options page, the icons and the Alt+Shift+F shortcut (called `check-fit`).
 
-**src/background.js** - The service worker; the "controller". When the shortcut or icon fires, `run()` does this in order: show "Analysing..." on the page, read the page text, load the profile and key from storage, pick mock mode (no key) or Gemini (key), show the result. `readPageText` and `showPanel` are injected into the web page, so they cannot use imports. `showPanel` builds the panel with `textContent` only (never `innerHTML`) so no page or model text can run as code. Errors go to the panel and to a "!" badge.
+**src/background.js**: The service worker, which acts as the controller. When the shortcut or the icon fires, `run()` shows "Analysing..." on the page, reads the page text, loads the profile and key from storage, picks mock mode (no key) or Gemini (key), and shows the result. `readPageText` and `showPanel` are injected into the web page, so they cannot use imports. `showPanel` builds the panel with `textContent` only, never `innerHTML`, so text from the page or the model cannot run as code. The panel has a dialog role, takes focus on its Close button and closes on Escape. Errors go to the panel and to a "!" badge. `runInPage` wraps `chrome.scripting.executeScript`. If there is no active tab, the shortcut does nothing.
 
-**src/gemini.js** - The adapter. The only file that knows about Gemini: builds the request, sends it with the key in a header, gives up after 30 seconds with a clear message, checks the status, pulls the text out of the reply, and hands it to the parser. To use another provider, rewrite this file only.
+**src/gemini.js**: The adapter, and the only file that knows about Gemini. It builds the request, sends the key in a header, gives up after 30 seconds, checks the status and pulls the text out of the reply. `emptyReplyMessage` explains an empty reply by naming the block reason code, and only if the code looks like a code. A different provider would mean rewriting this file only.
 
-**src/core.js** - Pure logic with no browser or network, so tests can run it in Node. `clip` trims text. `findSkills` finds whole-word skills. `mockAnalyze` is the no-key scoring (matched share of job skills x 10). `buildPrompt` writes the instructions. `parseModelJson` cleans the model reply (code fences, extra text), checks it and clamps the score to 0-10.
+**src/core.js**: Pure logic with no browser and no network, so Node can test it. `clip` trims text. `findSkills` finds whole-word skills (so "R" is not found inside "career" or "R&D"). `mockAnalyze` is the no-key scoring: matched share of the job's skills, times 10. `buildPrompt` writes the instructions, with the ignore-instructions rule before and after the job text. `parseModelJson` cleans the model reply (code fences, extra text), checks it and clamps the score to 0-10.
 
-**src/config.js** - Settings: model name, API address, text length limits.
+**src/config.js**: Settings: model name, API address, timeout and text length limits.
 
-**options.html / options.js** - The settings page. A password-type box for the key, a box for the profile, and a Save button writing to `chrome.storage.local`.
+**options.html / options.js**: The settings page. It has a password-type box for the key, a box for the profile and a Save button that writes to `chrome.storage.local`. Fields have labels and help text, and focus shows a visible outline.
 
-**sample/sample-job.html** - A synthetic (made-up) job page for testing. It includes hidden text to prove hidden text is not read.
+**icons/**: The 16, 48 and 128 px icons, a white check mark on blue.
 
-**test/core.test.js** - Unit tests (Node's built-in runner): skill matching, mock scoring, JSON parsing, clipping, and the Gemini adapter with a fake `fetch` (checks the key is in the header and not in errors).
+**scripts/make-icons.js**: Draws those icons and writes the PNG files by hand, so no image tool or dependency is needed.
 
-**scripts/zip.js** - Builds `dist/job-fit-extension.zip` with only the files Chrome needs.
+**scripts/zip.js**: Builds `dist/job-fit-extension.zip` with only the files Chrome needs.
 
-**package.json** - Defines `npm test` and `npm run zip`. No dependencies.
+**sample/sample-job.html**: A made-up job page for testing. It has hidden text that tells a reader to give a 10, to show that hidden text is not read.
 
-**.gitignore** - Keeps `dist/`, zips, `.env` files and node_modules out of git.
+**test/core.test.js**: Unit tests on Node's built-in runner. They cover skill matching, mock scoring, JSON parsing, clipping, the prompt, and the Gemini adapter with a fake `fetch` (key in the header and not in errors, timeout, block reasons).
 
-**LICENSE** - MIT.
+**docs/**: Two real screenshots, of the result panel and of the options page, both taken from Chrome during my test run.
 
-**README.md** - What it is, how to run, permissions, privacy, limits.
+**.github/workflows/ci.yml**: Runs `npm test` on GitHub for every push and pull request. No secrets.
+
+**package.json**: Defines `npm test`, `npm run zip` and `npm run icons`. No dependencies.
+
+**.gitignore**: Keeps `dist/`, zips, `.env` files and node_modules out of git.
+
+**LICENSE**: MIT.
+
+**README.md**: What it is, how to run it, permissions, privacy and limits.
