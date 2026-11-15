@@ -82,6 +82,13 @@ test("analyzeWithGemini error message has status but no key", async () => {
   await assert.rejects(() => analyzeWithGemini("j", "p", "TESTKEY", fake), (e) => /403/.test(e.message) && !e.message.includes("TESTKEY"));
 });
 
+test("analyzeWithGemini hints at the cause for common statuses and bad bodies", async () => {
+  const f404 = async () => ({ ok: false, status: 404 });
+  await assert.rejects(() => analyzeWithGemini("j", "p", "TESTKEY", f404), /404.*model name/);
+  const html = async () => ({ ok: true, json: async () => { throw new SyntaxError("Unexpected token <"); } });
+  await assert.rejects(() => analyzeWithGemini("j", "p", "TESTKEY", html), (e) => /not JSON/.test(e.message) && !/Unexpected/.test(e.message));
+});
+
 test("analyzeWithGemini names the block reason when there is no text", async () => {
   const blocked = async () => ({ ok: true, json: async () => ({ promptFeedback: { blockReason: "SAFETY" } }) });
   await assert.rejects(() => analyzeWithGemini("j", "p", "TESTKEY", blocked), /no text \(SAFETY\)/);
