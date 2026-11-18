@@ -10,6 +10,13 @@ export function emptyReplyMessage(data) {
   return `Gemini returned no text${code}. The request may have been blocked.`;
 }
 
+const HINTS = {
+  400: "check the API key",
+  403: "check the API key and region",
+  404: "check the model name in config.js",
+  429: "rate limit, wait and try again",
+};
+
 export async function analyzeWithGemini(jobText, profile, apiKey, fetchFn = fetch) {
   const prompt = buildPrompt(clip(jobText, MAX_JOB_CHARS), clip(profile, MAX_PROFILE_CHARS));
   try {
@@ -26,9 +33,15 @@ export async function analyzeWithGemini(jobText, profile, apiKey, fetchFn = fetc
     });
     if (!res.ok) {
       // Status only. The response body is not echoed, to avoid leaking anything odd.
-      throw new Error(`Gemini request failed (HTTP ${res.status})`);
+      const hint = HINTS[res.status] ? `: ${HINTS[res.status]}` : "";
+      throw new Error(`Gemini request failed (HTTP ${res.status}${hint})`);
     }
-    const data = await res.json();
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      throw new Error("Gemini returned a reply that is not JSON.");
+    }
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("");
     if (!text) throw new Error(emptyReplyMessage(data));
     return parseModelJson(text);
