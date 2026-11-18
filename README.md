@@ -42,10 +42,6 @@ flowchart LR
 
 Only the Gemini step leaves your machine, and only when a key is set.
 
-## How an AI coding assistant helped
-
-I used an AI coding assistant to draft the code, tests and docs, and to look up the Gemini and Manifest V3 docs. I read each file and I can explain it (WALKTHROUGH.md goes through them). The design choices came from my brief: one adapter file for the model, a mock mode, few permissions, no remote code. I ran the unit tests and loaded the extension in Chrome myself.
-
 ## What broke and how I fixed it
 
 - `node --test test/` failed with MODULE_NOT_FOUND on Node 24. I pass a glob now: `test/*.test.js`.
