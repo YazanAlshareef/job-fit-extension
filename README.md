@@ -54,6 +54,12 @@ I used an AI coding assistant to draft the code, tests and docs, and to look up 
 - The brief asked for `activeTab` and `storage` only. Chrome also needs `scripting` to read page text.
 - A reviewer pass found two weak spots. An empty Gemini reply gave a vague message, so it now names the block reason. And "R&D" counted as the skill R in mock mode. Each has a test.
 
+## Diagrams
+
+- [Components](docs/diagrams/components.md): files and what they talk to.
+- [Check a job page](docs/diagrams/check-fit-sequence.md): shortcut press to result panel.
+- [Gemini call](docs/diagrams/gemini-call-sequence.md): request, error cases and reply parsing.
+
 ## Permissions
 
 | Permission | Why |
