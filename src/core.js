@@ -67,7 +67,9 @@ export function parseModelJson(raw) {
   } catch {
     throw new Error("Model reply is not valid JSON");
   }
-  const n = Number(obj.score);
+  const sc = obj.score;
+  // Number(null), Number("") and Number([]) are 0 and Number(true) is 1, so only accept numbers and non-empty strings.
+  const n = typeof sc === "number" || (typeof sc === "string" && sc.trim() !== "") ? Number(sc) : NaN;
   if (!Number.isFinite(n)) throw new Error("Model reply has no numeric score");
   const list = (v) => (Array.isArray(v) ? v.map(String).map((x) => x.trim()).filter(Boolean).slice(0, 30) : []);
   return {
