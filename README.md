@@ -93,4 +93,4 @@ The name lives in `src/config.js` (`MODEL`). The default is `gemini-3.5-flash-li
 
 ## Other commands
 
-`npm run zip` builds `dist/job-fit-extension.zip` (not committed). `npm run icons` redraws the icons. GitHub Actions runs `npm test` on every push; I have not yet looked at the first run's result.
+`npm run zip` builds `dist/job-fit-extension.zip` (not committed; needs `zip` on macOS and Linux, uses the built-in `tar` on Windows). `npm run icons` redraws the icons. GitHub Actions runs `npm test` on every push; I have not yet looked at the first run's result.
