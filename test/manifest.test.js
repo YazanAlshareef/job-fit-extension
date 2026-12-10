@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { ZIP_FILES } from "../scripts/zip-files.js";
 
 const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 
 // Paths that scripts/zip.js puts in the extension zip.
-const ZIPPED = ["manifest.json", "options.html", "options.js", "icons/", "src/"];
-const inZip = (p) => ZIPPED.some((z) => (z.endsWith("/") ? p.startsWith(z) : p === z));
+const inZip = (p) => ZIP_FILES.some((z) => p === z || p.startsWith(`${z}/`));
 
 function referencedFiles(m) {
   return [
