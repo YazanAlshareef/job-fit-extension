@@ -16,4 +16,5 @@ jobs:
       - uses: actions/setup-node@v4.1.0
         with:
           node-version: 24
+      - run: npm run lint
       - run: npm test
