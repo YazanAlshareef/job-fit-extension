@@ -60,6 +60,11 @@ async function runInPage(tabId, func, args) {
   return res?.result;
 }
 
+const DEFAULT_TITLE = chrome.runtime.getManifest().action.default_title;
+const BLOCKED_TITLE =
+  "Job Fit Checker can't run on this page. Chrome blocks extensions on browser pages " +
+  "(chrome://), the Chrome Web Store and the built-in PDF viewer.";
+
 // Newest run per tab. A run that is no longer the newest one (the user pressed the
 // shortcut again before it finished) drops its result instead of drawing over the newer panel.
 const latestRun = new Map();
@@ -81,15 +86,19 @@ async function run(tab) {
     if (!isLatest()) return;
     await runInPage(tab.id, showPanel, [{ status: "done", result }]);
     chrome.action.setBadgeText({ tabId: tab.id, text: "" });
+    chrome.action.setTitle({ tabId: tab.id, title: DEFAULT_TITLE });
   } catch (e) {
     if (!isLatest()) return;
     console.error("Job Fit Checker:", e.message);
-    // Pages like chrome:// block injection, so the panel itself may be impossible. Badge is the fallback.
+    // Pages like chrome:// block injection, so the panel itself may be impossible. The badge
+    // and the icon's tooltip are the fallback: hovering the icon shows the reason.
     chrome.action.setBadgeText({ tabId: tab.id, text: "!" });
+    chrome.action.setTitle({ tabId: tab.id, title: `Job Fit Checker: ${e.message}` });
     try {
       await runInPage(tab.id, showPanel, [{ status: "error", message: e.message }]);
     } catch (e2) {
       console.error("Job Fit Checker: could not show the error panel:", e2.message);
+      chrome.action.setTitle({ tabId: tab.id, title: BLOCKED_TITLE });
     }
   } finally {
     if (isLatest()) latestRun.delete(tab.id);

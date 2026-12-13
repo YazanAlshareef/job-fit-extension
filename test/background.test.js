@@ -6,11 +6,13 @@ import assert from "node:assert/strict";
 const calls = [];
 const pendingReads = [];
 const listeners = {};
+const BLOCKED_TAB = 99;
 const JOB_TEXT = "We need Python and SQL for data analysis work. ".repeat(3);
 
 globalThis.chrome = {
   scripting: {
     executeScript: async ({ target, func, args }) => {
+      if (target.tabId === BLOCKED_TAB) throw new Error("Cannot access a chrome:// URL");
       calls.push({ tab: target.tabId, fn: func.name, arg: args[0] });
       return [{ result: func.name === "readPageText" ? JOB_TEXT : undefined }];
     },
@@ -22,10 +24,12 @@ globalThis.chrome = {
   },
   action: {
     setBadgeText: ({ tabId, text }) => calls.push({ tab: tabId, fn: "badge", arg: text }),
+    setTitle: ({ tabId, title }) => calls.push({ tab: tabId, fn: "title", arg: title }),
     onClicked: { addListener: (f) => (listeners.click = f) },
   },
   commands: { onCommand: { addListener: (f) => (listeners.command = f) } },
   tabs: { query: async () => [] },
+  runtime: { getManifest: () => ({ action: { default_title: "Check job fit (Alt+Shift+F)" } }) },
 };
 
 await import("../src/background.js");
@@ -33,6 +37,7 @@ await import("../src/background.js");
 const flush = () => new Promise((r) => setImmediate(r));
 const panels = (tab) =>
   calls.filter((c) => c.tab === tab && c.fn === "showPanel").map((c) => c.arg.status);
+const titles = (tab) => calls.filter((c) => c.tab === tab && c.fn === "title").map((c) => c.arg);
 const badges = (tab) => calls.filter((c) => c.tab === tab && c.fn === "badge").map((c) => c.arg);
 
 test("one run shows loading, then the result", async () => {
@@ -42,6 +47,7 @@ test("one run shows loading, then the result", async () => {
   await flush();
   assert.deepEqual(panels(1), ["loading", "done"]);
   assert.deepEqual(badges(1), [""]);
+  assert.deepEqual(titles(1), ["Check job fit (Alt+Shift+F)"]);
 });
 
 test("an older run that finishes last does not overwrite the newer panel", async () => {
@@ -102,6 +108,16 @@ test("a failed run shows the error panel and the ! badge", async () => {
   await flush();
   assert.deepEqual(panels(6), ["loading", "error"]);
   assert.deepEqual(badges(6), ["!"]);
+  assert.deepEqual(titles(6), ["Job Fit Checker: Open the extension options and save your profile first."]);
+});
+
+test("on a page that blocks extensions, the icon tooltip says why", async () => {
+  listeners.click({ id: BLOCKED_TAB });
+  await flush();
+  assert.deepEqual(badges(BLOCKED_TAB), ["!"]);
+  const t = titles(BLOCKED_TAB);
+  assert.equal(t.length, 2);
+  assert.match(t[1], /can't run on this page/);
 });
 
 test("the shortcut does nothing when there is no active tab", async () => {
