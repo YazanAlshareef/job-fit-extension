@@ -13,7 +13,7 @@ export function emptyReplyMessage(data) {
 const HINTS = {
   400: "check the API key",
   403: "check the API key and region",
-  404: "check the model name in config.js",
+  404: "check the model name in src/config.js",
   429: "rate limit, wait and try again",
 };
 
