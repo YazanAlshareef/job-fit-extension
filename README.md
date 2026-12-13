@@ -74,6 +74,7 @@ The name lives in `src/config.js` (`MODEL`). The default is `gemini-3.5-flash-li
 ## Privacy
 
 - Your API key and profile stay in `chrome.storage.local` in your browser. They are not bundled or committed.
+- This extension does not encrypt the key, and Chrome's storage docs do not say the storage is encrypted. Treat it as readable by anyone who can read your Chrome profile on this computer. Web pages cannot read it (the extension has no content scripts). Chrome deletes it when you remove the extension. Use a key you can revoke.
 - Nothing is sent until you press the shortcut. In mock mode nothing leaves your browser.
 - With a key set, the page text (first 12,000 characters) and your profile (first 6,000) go to Google's Gemini API, and Google's terms apply to that data. Keep anything private out of the profile.
 - No analytics, no other servers, no remote code.
