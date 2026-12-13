@@ -22,6 +22,8 @@
 
 **test/core.test.js**: Unit tests on Node's built-in runner. They cover skill matching, mock scoring, JSON parsing, clipping, the prompt, and the Gemini adapter with a fake `fetch` (key in the header and not in errors, timeout, block reasons).
 
+**test/background.test.js**: Runs src/background.js against a small fake of the chrome.* APIs. Checks the loading and result panels, the error badge, and that an older run which finishes last does not draw over a newer one on the same tab.
+
 **docs/**: Two real screenshots, of the result panel and of the options page, both taken from Chrome during my test run.
 
 **.github/workflows/ci.yml**: Runs `npm test` on GitHub for every push and pull request. No secrets.

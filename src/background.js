@@ -60,7 +60,15 @@ async function runInPage(tabId, func, args) {
   return res?.result;
 }
 
+// Newest run per tab. A run that is no longer the newest one (the user pressed the
+// shortcut again before it finished) drops its result instead of drawing over the newer panel.
+const latestRun = new Map();
+let runCount = 0;
+
 async function run(tab) {
+  const id = ++runCount;
+  latestRun.set(tab.id, id);
+  const isLatest = () => latestRun.get(tab.id) === id;
   try {
     await runInPage(tab.id, showPanel, [{ status: "loading" }]);
     const jobText = await runInPage(tab.id, readPageText, [MAX_JOB_CHARS]);
@@ -70,9 +78,11 @@ async function run(tab) {
     const result = apiKey
       ? await analyzeWithGemini(jobText, profile, apiKey)
       : mockAnalyze(jobText, profile);
+    if (!isLatest()) return;
     await runInPage(tab.id, showPanel, [{ status: "done", result }]);
     chrome.action.setBadgeText({ tabId: tab.id, text: "" });
   } catch (e) {
+    if (!isLatest()) return;
     console.error("Job Fit Checker:", e.message);
     // Pages like chrome:// block injection, so the panel itself may be impossible. Badge is the fallback.
     chrome.action.setBadgeText({ tabId: tab.id, text: "!" });
@@ -81,6 +91,8 @@ async function run(tab) {
     } catch (e2) {
       console.error("Job Fit Checker: could not show the error panel:", e2.message);
     }
+  } finally {
+    if (isLatest()) latestRun.delete(tab.id);
   }
 }
 
