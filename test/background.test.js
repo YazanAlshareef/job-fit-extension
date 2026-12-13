@@ -1,16 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const MANIFEST = JSON.parse(readFileSync("manifest.json", "utf8"));
 
 // A small stand-in for the chrome.* APIs that src/background.js uses. Each storage read
 // waits until the test releases it, so two runs can be made to finish in any order.
 const calls = [];
 const pendingReads = [];
 const listeners = {};
+const BLOCKED_TAB = 99;
 const JOB_TEXT = "We need Python and SQL for data analysis work. ".repeat(3);
 
 globalThis.chrome = {
   scripting: {
     executeScript: async ({ target, func, args }) => {
+      if (target.tabId === BLOCKED_TAB) throw new Error("Cannot access a chrome:// URL");
       calls.push({ tab: target.tabId, fn: func.name, arg: args[0] });
       return [{ result: func.name === "readPageText" ? JOB_TEXT : undefined }];
     },
@@ -22,10 +27,12 @@ globalThis.chrome = {
   },
   action: {
     setBadgeText: ({ tabId, text }) => calls.push({ tab: tabId, fn: "badge", arg: text }),
+    setTitle: async ({ tabId, title }) => { calls.push({ tab: tabId, fn: "title", arg: title }); },
     onClicked: { addListener: (f) => (listeners.click = f) },
   },
   commands: { onCommand: { addListener: (f) => (listeners.command = f) } },
   tabs: { query: async () => [] },
+  runtime: { getManifest: () => MANIFEST },
 };
 
 await import("../src/background.js");
@@ -33,6 +40,7 @@ await import("../src/background.js");
 const flush = () => new Promise((r) => setImmediate(r));
 const panels = (tab) =>
   calls.filter((c) => c.tab === tab && c.fn === "showPanel").map((c) => c.arg.status);
+const titles = (tab) => calls.filter((c) => c.tab === tab && c.fn === "title").map((c) => c.arg);
 const badges = (tab) => calls.filter((c) => c.tab === tab && c.fn === "badge").map((c) => c.arg);
 
 test("one run shows loading, then the result", async () => {
@@ -42,6 +50,7 @@ test("one run shows loading, then the result", async () => {
   await flush();
   assert.deepEqual(panels(1), ["loading", "done"]);
   assert.deepEqual(badges(1), [""]);
+  assert.deepEqual(titles(1), [MANIFEST.action.default_title]);
 });
 
 test("an older run that finishes last does not overwrite the newer panel", async () => {
@@ -77,6 +86,7 @@ test("an older run that fails late sets no error badge or panel", async () => {
 
   assert.deepEqual(panels(3), ["loading", "loading", "done"]);
   assert.deepEqual(badges(3), [""]);
+  assert.deepEqual(titles(3), [MANIFEST.action.default_title]);
 });
 
 test("runs on different tabs do not cancel each other", async () => {
@@ -102,6 +112,17 @@ test("a failed run shows the error panel and the ! badge", async () => {
   await flush();
   assert.deepEqual(panels(6), ["loading", "error"]);
   assert.deepEqual(badges(6), ["!"]);
+  assert.deepEqual(titles(6), ["Job Fit Checker: Open the extension options and save your profile first."]);
+});
+
+test("on a page that blocks extensions, the icon tooltip says why", async () => {
+  listeners.click({ id: BLOCKED_TAB });
+  await flush();
+  assert.deepEqual(badges(BLOCKED_TAB), ["!"]);
+  const t = titles(BLOCKED_TAB);
+  assert.deepEqual(t[0], "Job Fit Checker: Cannot access a chrome:// URL");
+  assert.equal(t.length, 2);
+  assert.match(t[1], /could not draw its panel on this page/);
 });
 
 test("the shortcut does nothing when there is no active tab", async () => {

@@ -2,7 +2,7 @@
 
 **manifest.json**: The extension's ID card. It says this is Manifest V3 and lists the permissions, including the one Gemini address the extension may contact. It names the background script, the options page, the icons and the Alt+Shift+F shortcut (called `check-fit`).
 
-**src/background.js**: The service worker, which acts as the controller. When the shortcut or the icon fires, `run()` shows "Analysing..." on the page, reads the page text, loads the profile and key from storage, picks mock mode (no key) or Gemini (key), and shows the result. `readPageText` and `showPanel` are injected into the web page, so they cannot use imports. `showPanel` builds the panel with `textContent` only, never `innerHTML`, so text from the page or the model cannot run as code. The panel has a dialog role, takes focus on its Close button and closes on Escape. Errors go to the panel and to a "!" badge. `runInPage` wraps `chrome.scripting.executeScript`. If there is no active tab, the shortcut does nothing.
+**src/background.js**: The service worker, which acts as the controller. When the shortcut or the icon fires, `run()` shows "Analysing..." on the page, reads the page text, loads the profile and key from storage, picks mock mode (no key) or Gemini (key), and shows the result. `readPageText` and `showPanel` are injected into the web page, so they cannot use imports. `showPanel` builds the panel with `textContent` only, never `innerHTML`, so text from the page or the model cannot run as code. The panel has a dialog role, takes focus on its Close button and closes on Escape. Errors go to the panel, to a "!" badge and to the icon's tooltip; on pages where Chrome blocks extensions (chrome://, the Web Store, the PDF viewer) the tooltip says so, since no panel can be drawn there. `runInPage` wraps `chrome.scripting.executeScript`. If there is no active tab, the shortcut does nothing.
 
 **src/gemini.js**: The adapter, and the only file that knows about Gemini. It builds the request, sends the key in a header, gives up after 30 seconds, checks the status and pulls the text out of the reply. `emptyReplyMessage` explains an empty reply by naming the block reason code, and only if the code looks like a code. A different provider would mean rewriting this file only.
 
@@ -22,7 +22,7 @@
 
 **test/core.test.js**: Unit tests on Node's built-in runner. They cover skill matching, mock scoring, JSON parsing, clipping, the prompt, and the Gemini adapter with a fake `fetch` (key in the header and not in errors, timeout, block reasons).
 
-**test/background.test.js**: Runs src/background.js against a small fake of the chrome.* APIs. Checks the loading and result panels, the error badge, and that an older run which finishes last does not draw over a newer one on the same tab.
+**test/background.test.js**: Runs src/background.js against a small fake of the chrome.* APIs. Checks the loading and result panels, the error badge and tooltip, and that an older run which finishes last does not draw over a newer one on the same tab.
 
 **docs/**: Two real screenshots, of the result panel and of the options page, both taken from Chrome during my test run.
 
