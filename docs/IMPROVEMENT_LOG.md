@@ -44,3 +44,21 @@ Component and sequence diagrams are in `docs/diagrams/` (components.md, check-fi
 ### Status
 
 All branches are local. Nothing is pushed or merged. They wait for the owner's approval.
+
+## 2026-12-13 status
+
+The three cycle 1 branches are merged on main (merge commits bd5fad9 score validation, 0baf9b2 options save errors, 4fc5a3e Gemini errors), and the diagrams are on main in `docs/diagrams/`. The "nothing is pushed or merged" status and the diagrams note above are out of date.
+
+| Item | Status |
+|---|---|
+| Known nit: 404 hint said config.js | Done in #6: it says src/config.js |
+| 1. Restricted pages show only a "!" badge | Done in #7: the icon tooltip gives the error, and says when Chrome blocked the panel on that page |
+| 2. Background and options code have no tests | Partly done in #5 and #7: test/background.test.js runs src/background.js against a fake of chrome.* (7 tests). options.js still has no tests |
+| 3. Two quick runs on one tab race | Done in #5: an older run that finishes last draws nothing and leaves the badge alone |
+| 4. No lint, no `engines` field | Partly done in #4: `npm run lint` runs `node --check` on every tracked JS file in CI. No eslint and no `engines` field (owner's call) |
+| 5. API key storage not documented | Done in #6: README Privacy and the options help text say the key is not encrypted |
+
+Other merged work: #1 tests that every file the manifest names exists and is packed; #2 `npm run zip` makes a real zip on macOS and Linux; #3 CI actions on Node 24 versions.
+
+Tests now: 25 (`npm test`). Still not run: the live Gemini path, and any of this in a real Chrome.
+
