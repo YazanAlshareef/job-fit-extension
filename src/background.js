@@ -1,5 +1,5 @@
 // Service worker: shortcut -> read page text -> analyse -> show panel on the page.
-import { mockAnalyze } from "./core.js";
+import { clip, mockAnalyze } from "./core.js";
 import { analyzeWithGemini } from "./gemini.js";
 import { MAX_JOB_CHARS } from "./config.js";
 
@@ -62,8 +62,13 @@ async function runInPage(tabId, func, args) {
 
 const DEFAULT_TITLE = chrome.runtime.getManifest().action.default_title;
 const BLOCKED_TITLE =
-  "Job Fit Checker can't run on this page. Chrome blocks extensions on browser pages " +
-  "(chrome://), the Chrome Web Store and the built-in PDF viewer.";
+  "Job Fit Checker could not draw its panel on this page. Chrome blocks extensions on " +
+  "browser pages (chrome://), the Chrome Web Store and the built-in PDF viewer.";
+
+// Tooltip of the toolbar icon for one tab. Failures (for example the tab was closed) are ignored.
+function setTooltip(tabId, title) {
+  chrome.action.setTitle({ tabId, title: clip(title, 200) }).catch(() => {});
+}
 
 // Newest run per tab. A run that is no longer the newest one (the user pressed the
 // shortcut again before it finished) drops its result instead of drawing over the newer panel.
@@ -86,19 +91,19 @@ async function run(tab) {
     if (!isLatest()) return;
     await runInPage(tab.id, showPanel, [{ status: "done", result }]);
     chrome.action.setBadgeText({ tabId: tab.id, text: "" });
-    chrome.action.setTitle({ tabId: tab.id, title: DEFAULT_TITLE });
+    setTooltip(tab.id, DEFAULT_TITLE);
   } catch (e) {
     if (!isLatest()) return;
     console.error("Job Fit Checker:", e.message);
     // Pages like chrome:// block injection, so the panel itself may be impossible. The badge
     // and the icon's tooltip are the fallback: hovering the icon shows the reason.
     chrome.action.setBadgeText({ tabId: tab.id, text: "!" });
-    chrome.action.setTitle({ tabId: tab.id, title: `Job Fit Checker: ${e.message}` });
+    setTooltip(tab.id, `Job Fit Checker: ${e.message}`);
     try {
       await runInPage(tab.id, showPanel, [{ status: "error", message: e.message }]);
     } catch (e2) {
       console.error("Job Fit Checker: could not show the error panel:", e2.message);
-      chrome.action.setTitle({ tabId: tab.id, title: BLOCKED_TITLE });
+      setTooltip(tab.id, BLOCKED_TITLE);
     }
   } finally {
     if (isLatest()) latestRun.delete(tab.id);

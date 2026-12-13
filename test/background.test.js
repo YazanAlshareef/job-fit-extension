@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const MANIFEST = JSON.parse(readFileSync("manifest.json", "utf8"));
 
 // A small stand-in for the chrome.* APIs that src/background.js uses. Each storage read
 // waits until the test releases it, so two runs can be made to finish in any order.
@@ -24,12 +27,12 @@ globalThis.chrome = {
   },
   action: {
     setBadgeText: ({ tabId, text }) => calls.push({ tab: tabId, fn: "badge", arg: text }),
-    setTitle: ({ tabId, title }) => calls.push({ tab: tabId, fn: "title", arg: title }),
+    setTitle: async ({ tabId, title }) => { calls.push({ tab: tabId, fn: "title", arg: title }); },
     onClicked: { addListener: (f) => (listeners.click = f) },
   },
   commands: { onCommand: { addListener: (f) => (listeners.command = f) } },
   tabs: { query: async () => [] },
-  runtime: { getManifest: () => ({ action: { default_title: "Check job fit (Alt+Shift+F)" } }) },
+  runtime: { getManifest: () => MANIFEST },
 };
 
 await import("../src/background.js");
@@ -47,7 +50,7 @@ test("one run shows loading, then the result", async () => {
   await flush();
   assert.deepEqual(panels(1), ["loading", "done"]);
   assert.deepEqual(badges(1), [""]);
-  assert.deepEqual(titles(1), ["Check job fit (Alt+Shift+F)"]);
+  assert.deepEqual(titles(1), [MANIFEST.action.default_title]);
 });
 
 test("an older run that finishes last does not overwrite the newer panel", async () => {
@@ -83,6 +86,7 @@ test("an older run that fails late sets no error badge or panel", async () => {
 
   assert.deepEqual(panels(3), ["loading", "loading", "done"]);
   assert.deepEqual(badges(3), [""]);
+  assert.deepEqual(titles(3), [MANIFEST.action.default_title]);
 });
 
 test("runs on different tabs do not cancel each other", async () => {
@@ -116,8 +120,9 @@ test("on a page that blocks extensions, the icon tooltip says why", async () => 
   await flush();
   assert.deepEqual(badges(BLOCKED_TAB), ["!"]);
   const t = titles(BLOCKED_TAB);
+  assert.deepEqual(t[0], "Job Fit Checker: Cannot access a chrome:// URL");
   assert.equal(t.length, 2);
-  assert.match(t[1], /can't run on this page/);
+  assert.match(t[1], /could not draw its panel on this page/);
 });
 
 test("the shortcut does nothing when there is no active tab", async () => {

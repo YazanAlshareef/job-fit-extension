@@ -25,9 +25,9 @@ sequenceDiagram
     C-->>BG: result with mock true
   end
   BG->>P: executeScript showPanel(done, result)
-  BG->>BG: setBadgeText empty
+  BG->>BG: setBadgeText empty, setTitle default
 
-  Note over BG,P: If any step throws (page text under 50 chars,<br/>no profile, Gemini error), run() sets badge "!"<br/>and calls showPanel(error, message).
+  Note over BG,P: If any step throws (page text under 50 chars,<br/>no profile, Gemini error), run() sets badge "!",<br/>puts the message in the icon tooltip and calls showPanel(error, message).<br/>If that panel cannot be drawn (chrome:// pages, Web Store, PDF viewer),<br/>the tooltip says so.
 ```
 
 Sources: [src/background.js](../../src/background.js), [src/core.js](../../src/core.js), [src/gemini.js](../../src/gemini.js).
