@@ -53,7 +53,7 @@ The three cycle 1 branches are merged on main (merge commits bd5fad9 score valid
 |---|---|
 | Known nit: 404 hint said config.js | Done in #6: it says src/config.js |
 | 1. Restricted pages show only a "!" badge | Done in #7: the icon tooltip gives the error, and says when Chrome blocked the panel on that page |
-| 2. Background and options code have no tests | Partly done in #5 and #7: test/background.test.js runs src/background.js against a fake of chrome.* (7 tests). options.js still has no tests |
+| 2. Background and options code have no tests | Done in #5, #7 and test/options.test.js: background.js runs against a fake of chrome.* (7 tests); options.js runs in a `vm` context with fake elements and storage (4 tests) |
 | 3. Two quick runs on one tab race | Done in #5: an older run that finishes last draws nothing and leaves the badge alone |
 | 4. No lint, no `engines` field | Partly done in #4: `npm run lint` runs `node --check` on every tracked JS file in CI. No eslint and no `engines` field (owner's call) |
 | 5. API key storage not documented | Done in #6: README Privacy and the options help text say the key is not encrypted |

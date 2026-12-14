@@ -24,6 +24,8 @@
 
 **test/background.test.js**: Runs src/background.js against a small fake of the chrome.* APIs. Checks the loading and result panels, the error badge and tooltip, and that an older run which finishes last does not draw over a newer one on the same tab.
 
+**test/options.test.js**: Runs options.js in a fresh `vm` context with fake page elements and a fake chrome.storage.local. Checks that stored values fill the form, that Save trims both fields and clears its message after 2 seconds, and that a failed save shows the error text.
+
 **docs/**: Two real screenshots, of the result panel and of the options page, both taken from Chrome during my test run.
 
 **.github/workflows/ci.yml**: Runs `npm test` on GitHub for every push and pull request. No secrets.
