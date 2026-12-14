@@ -28,7 +28,7 @@
 
 **docs/**: Two real screenshots, of the result panel and of the options page, both taken from Chrome during my test run.
 
-**.github/workflows/ci.yml**: Runs `npm test` on GitHub for every push and pull request. No secrets.
+**.github/workflows/ci.yml**: Runs `npm run lint` and `npm test` on GitHub for pushes to `main` and for pull requests. No secrets.
 
 **package.json**: Defines `npm test`, `npm run zip` and `npm run icons`. No dependencies.
 
