@@ -11,6 +11,9 @@
     "default_title": "Check job fit (Alt+Shift+F)",
     "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" }
   },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src https://generativelanguage.googleapis.com"
+  },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "commands": {
     "check-fit": {

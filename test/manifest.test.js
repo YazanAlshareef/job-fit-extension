@@ -43,3 +43,23 @@ test("scripts loaded by the options page exist and are packed", () => {
 test("host access is limited to the Gemini API", () => {
   assert.deepEqual(manifest.host_permissions, ["https://generativelanguage.googleapis.com/*"]);
 });
+
+test("extension pages have a strict CSP: own scripts only, network only to Gemini", () => {
+  const csp = manifest.content_security_policy?.extension_pages ?? "";
+  assert.match(csp, /script-src 'self'(;|$)/);
+  assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /connect-src https:\/\/generativelanguage\.googleapis\.com(;|$)/);
+  assert.ok(!/unsafe-|\*/.test(csp.replace("googleapis.com", "")));
+});
+
+test("permissions stay minimal", () => {
+  assert.deepEqual([...manifest.permissions].sort(), ["activeTab", "scripting", "storage"]);
+  assert.equal(manifest.content_scripts, undefined);
+});
+
+test("no inline scripts or remote scripts in the options page", () => {
+  const html = readFileSync(manifest.options_ui.page, "utf8");
+  assert.ok(!/<script(?![^>]*\ssrc="[^"h][^"]*")[^>]*>\s*\S/.test(html), "inline script");
+  assert.ok(!/<script[^>]*src="https?:/.test(html), "remote script");
+  assert.ok(!/\son[a-z]+=/i.test(html), "inline handler");
+});
