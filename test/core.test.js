@@ -98,3 +98,12 @@ test("analyzeWithGemini names the block reason when there is no text", async () 
   const odd = async () => ({ ok: true, json: async () => ({ candidates: [{ finishReason: "<b>x</b>" }] }) });
   await assert.rejects(() => analyzeWithGemini("j", "p", "TESTKEY", odd), (e) => !e.message.includes("<b>") && /no text\./.test(e.message));
 });
+
+test("analyzeWithGemini rejects a key with spaces or non-ASCII before any request", async () => {
+  let called = false;
+  const fake = async () => { called = true; };
+  for (const bad of ["", "ab cd", "k\u00e9y", "k\n", undefined]) {
+    await assert.rejects(() => analyzeWithGemini("j", "p", bad, fake), (e) => /odd characters/.test(e.message) && !e.message.includes("k\u00e9y"));
+  }
+  assert.equal(called, false);
+});

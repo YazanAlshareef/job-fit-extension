@@ -18,6 +18,10 @@ const HINTS = {
 };
 
 export async function analyzeWithGemini(jobText, profile, apiKey, fetchFn = fetch) {
+  // Header values must be printable ASCII. Anything else makes fetch throw, so say so plainly.
+  if (!/^[\x21-\x7E]+$/.test(apiKey ?? "")) {
+    throw new Error("The API key has spaces or odd characters. Paste it again in the options.");
+  }
   const prompt = buildPrompt(clip(jobText, MAX_JOB_CHARS), clip(profile, MAX_PROFILE_CHARS));
   try {
     // Key goes in a header, not the URL, so it does not end up in logs or history.
